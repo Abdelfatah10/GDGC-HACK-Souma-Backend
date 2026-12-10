@@ -55,6 +55,47 @@ test('registration validation rejects client-assigned roles and weak passwords',
     assert.equal(result.success, false);
 });
 
+test('registration defaults to USER and permits MERCHANT only with a business profile', () => {
+    const user = registerSchema.safeParse({
+        fullName: 'Test User',
+        email: 'user@example.com',
+        password: 'a-valid-password-1',
+    });
+    const merchant = registerSchema.safeParse({
+        fullName: 'Test Merchant',
+        email: 'merchant@example.com',
+        password: 'a-valid-password-1',
+        role: 'MERCHANT',
+        merchantProfile: { businessName: 'Example Shop' },
+    });
+    const merchantWithoutProfile = registerSchema.safeParse({
+        fullName: 'Test Merchant',
+        email: 'merchant@example.com',
+        password: 'a-valid-password-1',
+        role: 'MERCHANT',
+    });
+    const userWithMerchantProfile = registerSchema.safeParse({
+        fullName: 'Test User',
+        email: 'user@example.com',
+        password: 'a-valid-password-1',
+        role: 'USER',
+        merchantProfile: { businessName: 'Example Shop' },
+    });
+    const admin = registerSchema.safeParse({
+        fullName: 'Test Admin',
+        email: 'admin@example.com',
+        password: 'a-valid-password-1',
+        role: 'ADMIN',
+    });
+
+    assert.equal(user.success, true);
+    if (user.success) assert.equal(user.data.role, 'USER');
+    assert.equal(merchant.success, true);
+    assert.equal(merchantWithoutProfile.success, false);
+    assert.equal(userWithMerchantProfile.success, false);
+    assert.equal(admin.success, false);
+});
+
 test('login accepts an identifier and password without accepting extra fields', () => {
     assert.equal(loginSchema.safeParse({
         identifier: 'person@example.com',

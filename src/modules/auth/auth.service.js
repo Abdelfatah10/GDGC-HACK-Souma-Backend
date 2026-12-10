@@ -117,7 +117,14 @@ const throwIfUnavailable = (user) => {
     }
 };
 
-export const register = async ({ fullName, email, phone, password }) => {
+export const register = async ({
+    fullName,
+    email,
+    phone,
+    password,
+    role,
+    merchantProfile,
+}) => {
     if (!email || phone) {
         throw authError(
             'Email registration is currently supported. Phone registration requires an SMS provider.',
@@ -138,6 +145,8 @@ export const register = async ({ fullName, email, phone, password }) => {
             email: normalizedEmail,
             phone: normalizedPhone,
             passwordHash,
+            role,
+            ...(merchantProfile ? { merchantProfile } : {}),
         });
     } catch (error) {
         if (error?.code === 'P2002') {

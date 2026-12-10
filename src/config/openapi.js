@@ -77,7 +77,7 @@ export const openApiDocument = {
             },
         },
         '/api/v1/auth/register': {
-            post: endpoint('Authentication', 'Register an email account.', { status: 201 }),
+            post: endpoint('Authentication', 'Register a USER or MERCHANT email account; merchant registrations include a business profile.', { status: 201 }),
         },
         '/api/v1/auth/login': {
             post: endpoint('Authentication', 'Sign in with an email or phone identifier.'),

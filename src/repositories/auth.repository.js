@@ -41,10 +41,11 @@ export const findAuthUserById = (id) => prisma.user.findUnique({
     select: authUserSelect,
 });
 
-export const createLocalUser = (data) => prisma.user.create({
+export const createLocalUser = ({ merchantProfile, ...data }) => prisma.user.create({
     data: {
         ...data,
         preferences: { create: {} },
+        ...(merchantProfile ? { merchant: { create: merchantProfile } } : {}),
     },
     select: authUserSelect,
 });

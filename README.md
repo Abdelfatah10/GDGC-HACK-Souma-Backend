@@ -144,7 +144,11 @@ Implemented endpoint groups:
 - `/api/v1/engagement/*`, `/api/v1/chat/*`, and `/api/v1/ai/*`: reviews, notifications, conversations, recommendations, inventory insights, and forecasts.
 - `/api/v1/analytics/*`, `/api/v1/reports/*`, and `/api/v1/admin/*`: dashboards, reports, moderation, and audit logs.
 
-The OpenAPI document at `/api/openapi.json` and Swagger UI at `/api/docs` describe the main operations. Provider-dependent operations return an explicit unavailable response until an official provider adapter and credentials are configured.
+The OpenAPI document at `/api/openapi.json` and Swagger UI at `/api/docs` describe the main operations. Gemini-backed chat is enabled when `GEMINI_API_KEY` is configured; provider-dependent payment and delivery operations remain unavailable until their adapters and credentials are configured.
+
+### Gemini chat
+
+Set `GEMINI_API_KEY` in the backend environment. `GEMINI_MODEL` is optional and defaults to `gemini-2.5-flash`. When `AI_PROVIDER` is unset, a configured Gemini key selects Gemini automatically; otherwise set `AI_PROVIDER=gemini`. The key stays on the backend. Chat function calling includes a read-only `search_catalog_products` tool that searches active public products and returns only product names, categories, brands, conditions, and active variant prices.
 
 Apply middleware in this order:
 
@@ -275,7 +279,7 @@ Validation middleware must run before dependent authentication or service operat
 
 ## Authentication and Authorization
 
-Email/password and Google authentication are implemented against `User` and `Token`. Verification and reset tokens are stored as SHA-256 hashes, refresh-token rotation increments the user's `tokenVersion` to revoke prior tokens, and account roles are loaded from the database for authorization checks. Phone registration is disabled until an SMS provider is configured; no phone-verification token is issued without delivery support.
+Email/password and Google authentication are implemented against `User` and `Token`. Registration defaults to `USER`; callers may select `MERCHANT` when supplying a business profile, which is created with pending verification. `ADMIN` cannot be assigned through registration. Verification and reset tokens are stored as SHA-256 hashes, refresh-token rotation increments the user's `tokenVersion` to revoke prior tokens, and account roles are loaded from the database for authorization checks. Phone registration is disabled until an SMS provider is configured; no phone-verification token is issued without delivery support.
 
 ## Middleware
 
@@ -637,6 +641,10 @@ npm install
 copy .env.example .env
 npm run dev
 npm start
+npm run admin:create
+npm run seed:categories
+npm run seed:brands
+npm run seed:catalog
 npm test
 npm run jobs:maintenance
 npm run prisma:generate
@@ -659,6 +667,12 @@ Required environment variable groups include:
 
 Do not copy real values from environment files into source, diffs, logs, or documentation.
 `DATABASE_URL`, `JWT_ACCESS_SECRET`, and `JWT_REFRESH_SECRET` are required at startup. Optional integrations can remain unset until their modules are used; email auth additionally requires SMTP/Brevo settings and `FRONTEND_URL`. The checked-in migration history came from a legacy project and must be reconciled with `prisma/schema.prisma` before running migration commands.
+
+To create the initial administrator, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (at least 10 characters and at most 72 UTF-8 bytes) in the backend environment; `ADMIN_NAME` is optional. When both credentials are configured, `npm start` and `npm run dev` create the administrator on startup if the email is unused. Run `npm run admin:create` to create it explicitly. This setup is idempotent and will not promote an existing non-admin account or overwrite an existing administrator's credentials. Never use a default or shared password.
+
+Seed the catalog with `npm run seed:categories` or `npm run seed:brands`, or use `npm run seed:catalog` for both. The scripts add the default marketplace categories and brands, skip rows with existing slugs, and leave existing records unchanged.
+
+Seed Algeria's 58 wilayas from `data/wilaya.json` with `npm run seed:wilayas`. `npm run seed:communes` downloads the public commune dataset from `https://api.openadmindata.org/api/v1/dz/commune.json`; no API credentials are required. `npm run seed:locations` seeds both. Commune records use the API's English and Arabic names, derive their Wilaya from the source identifier, and map to stable numeric IDs required by the database. The importer validates the complete response, upserts records, and never deletes existing locations.
 
 ## Development Rules
 

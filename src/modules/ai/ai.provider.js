@@ -1,6 +1,5 @@
 import { ENV } from '../../config/env.js';
-
-const supportedProviders = Object.freeze({});
+import { createGeminiProvider } from './gemini.provider.js';
 
 export const createAIProviderAdapter = (adapter) => {
     if (!adapter || typeof adapter.generate !== 'function') {
@@ -11,6 +10,15 @@ export const createAIProviderAdapter = (adapter) => {
     });
 };
 
+const geminiProvider = ENV.GEMINI_API_KEY
+    ? createAIProviderAdapter(createGeminiProvider({
+        apiKey: ENV.GEMINI_API_KEY,
+        model: ENV.GEMINI_MODEL || ENV.AI_MODEL || 'gemini-2.5-flash',
+    }))
+    : null;
+
+const supportedProviders = Object.freeze({ gemini: geminiProvider });
+
 export const resolveAIProvider = (providerName, providers = supportedProviders) => {
     const configuredName = typeof providerName === 'string' ? providerName.trim().toLowerCase() : '';
     if (!configuredName) return null;
@@ -18,6 +26,8 @@ export const resolveAIProvider = (providerName, providers = supportedProviders) 
     return provider && typeof provider.generate === 'function' ? provider : null;
 };
 
-export const getAIProvider = () => resolveAIProvider(ENV.AI_PROVIDER);
+export const getAIProvider = () => resolveAIProvider(
+    ENV.AI_PROVIDER || (ENV.GEMINI_API_KEY ? 'gemini' : ''),
+);
 
 export const isAIProviderAvailable = () => Boolean(getAIProvider());

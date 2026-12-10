@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import app from './app.js';
 import { ENV } from './config/env.js';
 import { connectToDatabase, disconnectFromDatabase } from './config/prisma.js';
+import { createDefaultAdmin } from './services/default-admin.service.js';
 import { logger } from './utils/logger.js';
 
 let server;
@@ -42,6 +43,10 @@ const handleFatalError = (error, origin) => {
 const startServer = async () => {
     try {
         await connectToDatabase();
+        const adminSetup = await createDefaultAdmin();
+        if (adminSetup.status !== 'not_configured') {
+            logger.info('Default admin bootstrap completed', adminSetup);
+        }
         server = app.listen(ENV.PORT);
         await once(server, 'listening');
 
@@ -57,6 +62,7 @@ const startServer = async () => {
     } catch (error) {
         logger.error('Server startup failed', {
             errorName: error?.name || 'Error',
+            errorCode: error?.code,
         });
         try {
             await disconnectFromDatabase();

@@ -47,6 +47,15 @@ const envSchema = z.object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().min(1).max(65535).default(9000),
     DATABASE_URL: z.string().trim().min(1, 'DATABASE_URL is required'),
+    ADMIN_EMAIL: z.preprocess(
+        emptyToUndefined,
+        z.string().trim().email('ADMIN_EMAIL must be a valid email address.').optional(),
+    ),
+    ADMIN_PASSWORD: z.preprocess(
+        emptyToUndefined,
+        z.string().optional(),
+    ),
+    ADMIN_NAME: optionalText,
     FRONTEND_URL: optionalUrl,
     CORS_ORIGINS: z.preprocess(
         (value) => (
@@ -94,6 +103,8 @@ const envSchema = z.object({
     AI_PROVIDER: optionalText,
     AI_API_KEY: optionalText,
     AI_MODEL: optionalText,
+    GEMINI_API_KEY: optionalText,
+    GEMINI_MODEL: optionalText,
     PAYMENT_PROVIDER: optionalText,
     PAYMENT_API_KEY: optionalText,
     PAYMENT_WEBHOOK_SECRET: optionalText,
@@ -105,6 +116,14 @@ const envSchema = z.object({
     SMS_PROVIDER: optionalText,
     SMS_API_KEY: optionalText,
     SMS_SENDER_ID: optionalText,
+}).superRefine((config, context) => {
+    if (Boolean(config.ADMIN_EMAIL) !== Boolean(config.ADMIN_PASSWORD)) {
+        context.addIssue({
+            code: 'custom',
+            message: 'ADMIN_EMAIL and ADMIN_PASSWORD must both be configured to create the default admin.',
+            path: ['ADMIN_EMAIL'],
+        });
+    }
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
